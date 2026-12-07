@@ -71,7 +71,7 @@ jobs:
           target.write_bytes(data)
           target.chmod(0o600)
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as f:
-              f.write(f"YOUTUBE_COOKIES_FILE={target.resolve()}\\n")
+              f.write(f"YOUTUBE_COOKIES_FILE={target.resolve()}\n")
           print("YouTube cookies decoded and validated; values are not displayed.")
           PY
 
