@@ -89,7 +89,7 @@ def convert_vtt_to_sbv(vtt_path, sbv_path):
     lines = vtt_path.read_text(encoding="utf-8-sig", errors="replace").splitlines()
     cues = []
     i = 0
-    timing = re.compile(r"^\s*(\d{1,2}:)?\d{2}:\d{2}\\.\d{3}\s+-->\s+(\d{1,2}:)?\d{2}:\d{2}\\.\d{3}")
+    timing = re.compile(r"^\s*(\d{1,2}:)?\d{2}:\d{2}\.\d{3}\s+-->\s+(\d{1,2}:)?\d{2}:\d{2}\.\d{3}")
     while i < len(lines):
         line = lines[i].strip()
         if "-->" not in line or not timing.match(line):
