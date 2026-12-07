@@ -89,7 +89,7 @@ def convert_vtt_to_sbv(vtt_path, sbv_path):
     lines = vtt_path.read_text(encoding="utf-8-sig", errors="replace").splitlines()
     cues = []
     i = 0
-    timing = re.compile(r"^\\s*(\\d{1,2}:)?\\d{2}:\\d{2}\\.\\d{3}\\s+-->\\s+(\\d{1,2}:)?\\d{2}:\\d{2}\\.\\d{3}")
+    timing = re.compile(r"^\s*(\d{1,2}:)?\d{2}:\d{2}\\.\d{3}\s+-->\s+(\d{1,2}:)?\d{2}:\d{2}\\.\d{3}")
     while i < len(lines):
         line = lines[i].strip()
         if "-->" not in line or not timing.match(line):
@@ -103,11 +103,11 @@ def convert_vtt_to_sbv(vtt_path, sbv_path):
             i += 1
         text_value = html.unescape(re.sub(r"<[^>]+>", "", " ".join(text_lines))).strip()
         if text_value:
-            cues.append(f"{vtt_timestamp(left)},{vtt_timestamp(right)}\\n{text_value}")
+            cues.append(f"{vtt_timestamp(left)},{vtt_timestamp(right)}\n{text_value}")
         i += 1
     if not cues:
         raise RuntimeError("VTT subtitles contained no readable timed captions.")
-    sbv_path.write_text("\\n\\n".join(cues) + "\\n", encoding="utf-8")
+    sbv_path.write_text("\n\n".join(cues) + "\n", encoding="utf-8")
 
 
 def main():
