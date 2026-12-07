@@ -14,7 +14,7 @@ MAX_AGE_HOURS = 36
 WORK = Path("sbv-work")
 WORK.mkdir(exist_ok=True)
 
-YTDLP = ["yt-dlp", "--js-runtimes", "deno"]
+YTDLP = ["yt-dlp", "--js-runtimes", "deno", "--remote-components", "ejs:github"]
 COOKIE_FILE = os.getenv("YOUTUBE_COOKIES_FILE")
 if COOKIE_FILE:
     if not Path(COOKIE_FILE).is_file():
