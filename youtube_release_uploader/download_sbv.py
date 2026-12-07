@@ -69,6 +69,47 @@ def choose_video():
                        "Provide target_video_id to select a specific video.")
 
 
+def vtt_timestamp(value):
+    value = value.strip().replace(",", ".")
+    parts = value.split(":")
+    if len(parts) == 2:
+        hours, minutes, seconds = 0, int(parts[0]), parts[1]
+    elif len(parts) == 3:
+        hours, minutes, seconds = int(parts[0]), int(parts[1]), parts[2]
+    else:
+        raise ValueError(f"Unsupported VTT timestamp: {value}")
+    whole, dot, millis = seconds.partition(".")
+    return f"{hours}:{minutes:02d}:{int(whole):02d}.{(millis + '000')[:3] if dot else '000'}"
+
+
+def convert_vtt_to_sbv(vtt_path, sbv_path):
+    import html
+    import re
+
+    lines = vtt_path.read_text(encoding="utf-8-sig", errors="replace").splitlines()
+    cues = []
+    i = 0
+    timing = re.compile(r"^\\s*(\\d{1,2}:)?\\d{2}:\\d{2}\\.\\d{3}\\s+-->\\s+(\\d{1,2}:)?\\d{2}:\\d{2}\\.\\d{3}")
+    while i < len(lines):
+        line = lines[i].strip()
+        if "-->" not in line or not timing.match(line):
+            i += 1
+            continue
+        left, right = [part.strip().split()[0] for part in line.split("-->", 1)]
+        i += 1
+        text_lines = []
+        while i < len(lines) and lines[i].strip():
+            text_lines.append(lines[i].strip())
+            i += 1
+        text_value = html.unescape(re.sub(r"<[^>]+>", "", " ".join(text_lines))).strip()
+        if text_value:
+            cues.append(f"{vtt_timestamp(left)},{vtt_timestamp(right)}\\n{text_value}")
+        i += 1
+    if not cues:
+        raise RuntimeError("VTT subtitles contained no readable timed captions.")
+    sbv_path.write_text("\\n\\n".join(cues) + "\\n", encoding="utf-8")
+
+
 def main():
     video_id = choose_video()
     video_url = f"https://www.youtube.com/watch?v={video_id}"
@@ -82,23 +123,24 @@ def main():
         "--write-subs",
         "--write-auto-subs",
         "--sub-langs", "hi.*",
-        "--sub-format", "sbv/best",
-        "--convert-subs", "sbv",
+        "--sub-format", "vtt/best",
+        "--convert-subs", "vtt",
         "--output", output_template,
         video_url,
     ])
 
-    candidates = sorted(WORK.glob("captions*.sbv"))
+    candidates = sorted(WORK.glob("captions*.vtt"))
     if not candidates:
-        raise RuntimeError("YouTube did not provide Hindi subtitles that could be saved as SBV.")
+        raise RuntimeError("YouTube did not provide Hindi subtitles that could be saved as VTT.")
     # Prefer the original Hindi track when both original and auto captions exist.
     source = next((p for p in candidates if ".hi-orig." in p.name), candidates[0])
     if source.stat().st_size < 100:
-        raise RuntimeError(f"SBV file is implausibly small: {source.stat().st_size} bytes")
+        raise RuntimeError(f"Subtitle file is implausibly small: {source.stat().st_size} bytes")
 
     final_path = WORK / "captions.9.sbv"
-    if source != final_path:
-        source.replace(final_path)
+    convert_vtt_to_sbv(source, final_path)
+    if final_path.stat().st_size < 100:
+        raise RuntimeError(f"Converted SBV file is implausibly small: {final_path.stat().st_size} bytes")
 
     content = final_path.read_text(encoding="utf-8-sig", errors="replace")
     if not any(line.strip().isdigit() or "-->" in line for line in content.splitlines()):
