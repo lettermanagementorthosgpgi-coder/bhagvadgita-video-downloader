@@ -143,8 +143,13 @@ def main():
         raise RuntimeError(f"Converted SBV file is implausibly small: {final_path.stat().st_size} bytes")
 
     content = final_path.read_text(encoding="utf-8-sig", errors="replace")
-    if not any(line.strip().isdigit() or "-->" in line for line in content.splitlines()):
-        raise RuntimeError("Downloaded SBV does not contain recognizable caption timing data.")
+    # SBV cue timing uses a comma between start and end timestamps (not VTT's -->).
+    sbv_timing = re.compile(
+        r"^\\d{1,2}:\\d{2}:\\d{2}\\.\\d{3},\\d{1,2}:\\d{2}:\\d{2}\\.\\d{3}$"
+    )
+    timed_cues = sum(1 for line in content.splitlines() if sbv_timing.match(line.strip()))
+    if timed_cues == 0:
+        raise RuntimeError("Downloaded SBV does not contain recognizable SBV comma-separated timing data.")
     print(f"Validated SBV: {final_path.stat().st_size} bytes; "
           f"{len(content.splitlines())} lines; video ID {video_id}.", flush=True)
 
