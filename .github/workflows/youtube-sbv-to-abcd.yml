@@ -42,7 +42,7 @@ jobs:
           node-version: "22"
 
       - name: Install yt-dlp
-        run: python -m pip install yt-dlp==2026.10.26
+        run: python -m pip install yt-dlp==2026.11.23
 
       - name: Prepare YouTube cookies
         run: |
