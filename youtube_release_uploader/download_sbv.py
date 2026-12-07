@@ -145,7 +145,7 @@ def main():
     content = final_path.read_text(encoding="utf-8-sig", errors="replace")
     # SBV cue timing uses a comma between start and end timestamps (not VTT's -->).
     sbv_timing = re.compile(
-        r"^\\d{1,2}:\\d{2}:\\d{2}\\.\\d{3},\\d{1,2}:\\d{2}:\\d{2}\\.\\d{3}$"
+        r"^\d{1,2}:\d{2}:\d{2}\.\d{3},\d{1,2}:\d{2}:\d{2}\.\d{3}$"
     )
     timed_cues = sum(1 for line in content.splitlines() if sbv_timing.match(line.strip()))
     if timed_cues == 0:
